@@ -4,7 +4,7 @@ Original top-down samurai action adventure in Z80 assembly. Jenkin, a wandering 
 
 ## Files to send
 - `ONIBLADE.8xp`: the game program. Send it to **RAM**.
-- `ONIST1.8xv` ... `ONIST9.8xv`: the nine stages. They can go to **Archive** to save RAM: pick Archive in the send dialog.
+- `ONIST1.8xv` ... `ONIST9.8xv`: the nine stages. They can go to **Archive** (that is the default and saves RAM).
 - The save, `ONISAVE`, is made by the game the first time it runs.
 
 The game needs about 3.5 KB of free RAM while it runs (it makes a work file, `ONITMP`, and deletes it when you quit).
