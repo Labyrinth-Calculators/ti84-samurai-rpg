@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Build ONIBLADE.8xp: generate data, assemble with pasmo, wrap as a TI-83+/84+ program."""
+"""Build the game: generate data, assemble the engine with pasmo, pack the
+stages, and wrap everything as TI-83+/84+ files:
+  build/ONIBLADE.8xp      the program (keep it in RAM)
+  build/ONIST1.8xv ...    one AppVar per stage (Archive is fine)
+"""
 import os, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(ROOT, 'src')
@@ -8,16 +13,22 @@ BUILD = os.path.join(ROOT, 'build')
 NAME = 'ONIBLADE'
 
 
-def make_8xp(data, name, comment='Blade of the Nine Oni'):
-    """Wrap raw program bytes in the .8xp file format (protected program, in RAM)."""
+def make_var(data, name, vtype, archived=False, comment='Blade of the Nine Oni'):
+    """Wrap variable bytes in the .8xp/.8xv file format."""
     name_b = name.encode('ascii')[:8].ljust(8, b'\0')
     body = len(data).to_bytes(2, 'little') + data          # variable data: size + bytes
-    entry = (b'\x0D\x00' + len(body).to_bytes(2, 'little') + b'\x06' + name_b +
-             b'\x00\x00' + len(body).to_bytes(2, 'little') + body)
+    entry = (b'\x0D\x00' + len(body).to_bytes(2, 'little') + bytes([vtype]) + name_b +
+             b'\x00' + (b'\x80' if archived else b'\x00') + len(body).to_bytes(2, 'little') + body)
     comment_b = comment.encode('ascii')[:42].ljust(42, b'\0')
     header = b'**TI83F*\x1A\x0A\x00' + comment_b + len(entry).to_bytes(2, 'little')
     checksum = (sum(entry) & 0xFFFF).to_bytes(2, 'little')
     return header + entry + checksum
+
+
+def code_end():
+    for l in open(os.path.join(BUILD, NAME + '.sym')):
+        if l.startswith('code_end'):
+            return int(l.split()[2].rstrip('H'), 16)
 
 
 def main():
@@ -29,12 +40,22 @@ def main():
     data = open(binf, 'rb').read()
     # Code must stay below $C000 (execution protection on the 83+/84+ family).
     end = 0x9D93 + len(data)
-    print('program size: %d bytes, ends at $%04X' % (len(data), end))
-    if end > 0xC000:
-        sys.exit('program too large: past $C000')
-    out = os.path.join(BUILD, NAME + '.8xp')
-    open(out, 'wb').write(make_8xp(data, NAME))
-    print('wrote', out)
+    ce = code_end()
+    print('program size: %d bytes, code ends at $%04X, data ends at $%04X' % (len(data), ce, end))
+    if ce > 0xC000:
+        sys.exit('code too large: past $C000')
+    open(os.path.join(BUILD, NAME + '.8xp'), 'wb').write(make_var(data, NAME, 0x06))
+    import stages
+    for n in range(1, 10):
+        try:
+            st = stages.load(n)
+        except ImportError:
+            continue
+        sd = st.pack()
+        open(os.path.join(BUILD, 'ONIST%d.bin' % n), 'wb').write(sd)
+        open(os.path.join(BUILD, 'ONIST%d.8xv' % n), 'wb').write(
+            make_var(sd, 'ONIST%d' % n, 0x15, archived=True, comment='Blade of the Nine Oni stage %d' % n))
+        print('stage %d: %d bytes' % (n, len(sd)))
 
 
 if __name__ == '__main__':

@@ -2,7 +2,9 @@
 """Tiny TI-83+/84+ test harness: Z80 core + LCD (ports 10h/11h) + keypad (port 01h).
 
 Runs build/ONIBLADE.bin with a scripted key sequence and saves LCD screenshots.
-It has no ROM: the two OS calls the game makes on exit (rst 28h) are stubbed.
+It has no ROM. The OS calls the game makes (rst 28h) are done here in Python:
+finding, making and deleting AppVars, with the stage AppVars either in RAM
+or "archived" in a fake Flash that the game reads through port 6.
 """
 import os, re, sys
 import z80
@@ -24,9 +26,18 @@ def load_syms():
     return syms
 
 
+OP1 = 0x8478
+
+
 class Calc:
-    def __init__(self):
+    def __init__(self, save=None, archived=True, stages=range(1, 10)):
         self.m = z80.Z80Machine()
+        self.vars = {}           # name -> dict(addr | page/faddr, size)
+        self.ram_ptr = 0xD000
+        self.flash = {}
+        self.page = 0
+        self.bcalls = []
+        self._make_vars(save, archived, stages)
         self.syms = load_syms()
         self.lcd = bytearray(12 * 64)
         self.row = 0
@@ -38,7 +49,7 @@ class Calc:
         m = self.m
         prog = open(os.path.join(ROOT, 'build', 'ONIBLADE.bin'), 'rb').read()
         m.set_memory_block(0x9D93, prog)
-        m.set_memory_block(0x0028, bytes([0xE3, 0x23, 0x23, 0xE3, 0xC9]))  # bcall stub
+        m.set_breakpoint(0x0028)                                           # bcalls
         m.set_memory_block(0x0100, bytes([0x76]))                          # exit trap
         m.sp = 0xFFF0
         m.set_memory_block(0xFFF0, bytes([0x00, 0x01]))                    # ret -> 0100h
@@ -56,8 +67,97 @@ class Calc:
         self.frame_ticks = []
         self.total = 0
 
+    # ---- fake OS: variables
+    def _alloc(self, name, data):
+        addr = self.ram_ptr
+        self.m.set_memory_block(addr, len(data).to_bytes(2, 'little') + bytes(data))
+        self.ram_ptr += len(data) + 2
+        self.vars[name] = dict(addr=addr, size=len(data))
+        return addr
+
+    def _make_vars(self, save, archived, stages):
+        if save is not None:
+            self._alloc('ONISAVE', save)
+        page, off = 0x08, 0x3F00          # first entry crosses a page boundary
+        flat = bytearray()
+        for n in stages:
+            f = os.path.join(ROOT, 'build', 'ONIST%d.bin' % n)
+            if not os.path.exists(f):
+                continue
+            data = open(f, 'rb').read()
+            name = 'ONIST%d' % n
+            if not archived:
+                self._alloc(name, data)
+                continue
+            pos = off + len(flat)
+            pg, ad = page + pos // 0x4000, 0x4000 + pos % 0x4000
+            body = len(data).to_bytes(2, 'little') + data
+            ent = bytes([0xFC]) + (len(body) + 7 + len(name)).to_bytes(2, 'little') + bytes(
+                [0x15, 0, 0, 0, 0, 0, len(name)]) + name.encode() + body
+            flat += ent
+            self.vars[name] = dict(page=pg, faddr=ad, size=len(data))
+        for i in range(0, len(flat)):
+            pos = off + i
+            pg = page + pos // 0x4000
+            self.flash.setdefault(pg, bytearray(0x4000))[pos % 0x4000] = flat[i]
+
+    def save_bytes(self):
+        v = self.vars.get('ONISAVE')
+        if not v:
+            return None
+        return bytes(self.m.memory[v['addr'] + 2:v['addr'] + 2 + v['size']])
+
+    def _op1_name(self):
+        mem = self.m.memory
+        out = ''
+        for i in range(8):
+            c = mem[OP1 + 1 + i]
+            if c == 0:
+                break
+            out += chr(c)
+        return out
+
+    def _set_carry(self, on):
+        self.m.f = (self.m.f | 1) if on else (self.m.f & 0xFE)
+
+    def _bcall(self):
+        m = self.m
+        sp = m.sp
+        ret = m.memory[sp] | (m.memory[sp + 1] << 8)
+        bid = m.memory[ret] | (m.memory[ret + 1] << 8)
+        m.sp = sp + 2
+        m.pc = (ret + 2) & 0xFFFF
+        self.bcalls.append(bid)
+        if bid == 0x42F1:                       # _ChkFindSym
+            v = self.vars.get(self._op1_name())
+            if v is None:
+                self._set_carry(True)
+                return
+            m.hl = 0xFE00
+            if 'addr' in v:
+                m.de = v['addr']
+                m.b = 0
+            else:
+                m.de = v['faddr']
+                m.b = v['page']
+            self._set_carry(False)
+        elif bid == 0x4E6A:                     # _CreateAppVar
+            name = self._op1_name()
+            assert name not in self.vars, name
+            m.de = self._alloc(name, bytes(m.hl))
+            m.hl = 0xFE00
+        elif bid == 0x4FC6:                     # _DelVarArc
+            for k, v in list(self.vars.items()):
+                if v.get('addr') == m.de:
+                    del self.vars[k]
+        elif bid == 0x42E5:                     # _MemChk
+            m.hl = 0xF000 - self.ram_ptr
+        # _GrBufClr, _ClrLCDFull, _HomeUp: nothing to do
+
     def inp(self, port):
         port &= 0xFF
+        if port == 0x06:
+            return self.page
         if port == 0x01:
             v = 0xFF
             for k in self.pressed:
@@ -71,6 +171,10 @@ class Calc:
 
     def out(self, port, val):
         port &= 0xFF
+        if port == 0x06:
+            self.page = val
+            self.m.set_memory_block(0x4000, bytes(self.flash.get(val, bytearray(0x4000))))
+            return
         if port == 0x01:
             self.mask = val
         elif port == 0x10:
@@ -85,6 +189,9 @@ class Calc:
 
     def _step(self):
         ev = self.m.run()
+        if self.m.pc == 0x0028:
+            self._bcall()
+            return
         if self.m.pc == 0x0100:
             self.exited = True
         elif ev & self.m._BREAKPOINT_HIT or self.m.pc in (self.syms['msg_screen'], self.syms['lcd_copy']):
