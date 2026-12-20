@@ -25,10 +25,18 @@ def make_var(data, name, vtype, archived=False, comment='Blade of the Nine Oni')
     return header + entry + checksum
 
 
-def code_end():
+def sym_value(name):
     for l in open(os.path.join(BUILD, NAME + '.sym')):
-        if l.startswith('code_end'):
+        if l.split() and l.split()[0] == name:
             return int(l.split()[2].rstrip('H'), 16)
+
+
+def code_end():
+    return sym_value('code_end')
+
+
+# Asm( refuses programs over 8 KB (internal size $2000, marker included).
+ASM_LIMIT = 0x2000
 
 
 def main():
@@ -44,7 +52,18 @@ def main():
     print('program size: %d bytes, code ends at $%04X, data ends at $%04X' % (len(data), ce, end))
     if ce > 0xC000:
         sys.exit('code too large: past $C000')
-    open(os.path.join(BUILD, NAME + '.8xp'), 'wb').write(make_var(data, NAME, 0x06))
+    split = sym_value('SPLIT')
+    data_at = sym_value('DATA_AT')
+    if ce > data_at:
+        sys.exit('code reaches past the split: raise SPLIT')
+    prog, extra = data[:2 + split], data[2 + split:]
+    assert len(prog) <= ASM_LIMIT, len(prog)
+    assert len(extra) == sym_value('DATA_LEN'), (len(extra), sym_value('DATA_LEN'))
+    print('program %d bytes (limit %d), ONIDATA %d bytes' % (len(prog), ASM_LIMIT, len(extra)))
+    open(os.path.join(BUILD, NAME + '.8xp'), 'wb').write(make_var(prog, NAME, 0x06))
+    open(os.path.join(BUILD, 'ONIDATA.bin'), 'wb').write(extra)
+    open(os.path.join(BUILD, 'ONIDATA.8xv'), 'wb').write(
+        make_var(extra, 'ONIDATA', 0x15, archived=True, comment='Blade of the Nine Oni art and text'))
     import stages
     for n in range(1, 10):
         try:

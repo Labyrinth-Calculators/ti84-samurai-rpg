@@ -421,12 +421,18 @@ class Player:
         self.log('  boss fight')
         f0 = self.frames
         still, last = 0, None
+        last_bh, hp_f = None, self.frames
         while not self.peek('gs_boss'):
+            bh = self.boss_hp()
+            if bh != last_bh or self.peek('b_hide'):
+                last_bh, hp_f = bh, self.frames
+            elif self.frames - hp_f > 200:
+                still, hp_f = 99, self.frames   # no damage for a while: move round
             if still > 25:
                 # blocked by a rock with the boss behind it: step around
                 side = ['up', 'down'] if self.peek('pdir') in (2, 3) else ['left', 'right']
                 k = side[(self.frames // 200) % 2]
-                for _ in range(14):
+                for _ in range(24 if still == 99 else 14):
                     self.frame([k])
                 still = 0
                 continue

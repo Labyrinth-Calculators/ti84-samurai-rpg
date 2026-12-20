@@ -22,6 +22,15 @@ _ChkFindSym equ $42F1
 _CreateAppVar equ $4E6A
 _DelVarArc  equ $4FC6
 _MemChk     equ $42E5
+_InsertMem  equ $42F7
+_PutS       equ $450A
+_NewLine    equ $452E
+asm_prgm_size equ $89EC         ; how much RAM Asm( gave this program
+
+; Asm( runs at most 8 KB. The first SPLIT bytes go in the program; the
+; rest (art and text) is the AppVar ONIDATA, copied in behind it at start.
+SPLIT       equ 8100
+DATA_AT     equ $9D95+SPLIT
 
 ; ---- key bits returned by read_keys
 K_DOWN      equ 0
@@ -212,6 +221,7 @@ dk_c1       equ rt+111
 dk_r0       equ rt+112
 dk_r1       equ rt+113
 tmpw        equ rt+114          ; 2
+osmsg       equ rt+116          ; 2: message to leave on the home screen
 
             org $9D93
             db $BB,$6D          ; AsmPrgm token
@@ -235,6 +245,7 @@ start:
             ld l,a
             ld h,$5A
             ld (rng),hl
+            call load_data
             call init_files
             ld hl,(savep)
             ld de,gs
@@ -637,6 +648,84 @@ fc_ok:      dec bc
             out ($06),a
             ret
 
+; Grow this program's RAM and copy the AppVar ONIDATA in at DATA_AT.
+; The OS frees it all on exit, since asm_prgm_size covers it.
+load_data:
+            ld hl,(asm_prgm_size)
+            ld de,SPLIT
+            or a
+            sbc hl,de
+            ld hl,os_bad
+            jp c,ld_fail            ; not run with Asm( as expected
+            rst $28
+            dw _MemChk
+            ld de,DATA_LEN+400
+            or a
+            sbc hl,de
+            ld hl,os_lowram
+            jr c,ld_fail
+            ld hl,name_data         ; find it before growing anything
+            call find_var
+            ld hl,os_nodata
+            jr c,ld_fail
+            ld hl,(asm_prgm_size)   ; insert right after what Asm( made
+            ld de,$9D95
+            add hl,de
+            ex de,hl
+            ld hl,DATA_LEN
+            rst $28
+            dw _InsertMem
+            ld hl,(asm_prgm_size)
+            ld de,DATA_LEN
+            add hl,de
+            ld (asm_prgm_size),hl
+            ld hl,name_data         ; look again: the insert moved it
+            call find_var
+            ld a,b
+            or a
+            jr z,ld_ram
+            ld (fl_page),a          ; archived
+            ex de,hl
+            ld de,scratch
+            ld bc,10
+            call fl_copy
+            ld a,(scratch+9)
+            ld c,a
+            ld b,0
+            ld de,scratch
+            call fl_copy
+            ld de,scratch
+            ld bc,2
+            call fl_copy
+            call ld_chk
+            ld de,DATA_AT
+            jp fl_copy
+ld_ram:     ex de,hl
+            ld e,(hl)
+            inc hl
+            ld d,(hl)
+            inc hl
+            ld (scratch),de
+            call ld_chk
+            ld de,DATA_AT
+            ldir
+            ret
+ld_chk:     ld bc,(scratch)         ; size must match this program
+            push hl
+            ld hl,DATA_LEN
+            or a
+            sbc hl,bc
+            pop hl
+            ret z
+            ld hl,os_nodata
+ld_fail:    ld (osmsg),hl
+            jp quit
+
+os_bad:     db "RUN WITH Asm(",0
+os_lowram:  db "NEED MORE FREE RAM",0
+os_nodata:  db "SEND ONIDATA TOO",0
+name_data:  db $15,"ONIDATA",0
+
 name_save:  db $15,"ONISAVE",0
 name_tmp:   db $15,"ONITMP",0,0
 name_stage: db $15,"ONIST1",0,0
@@ -663,6 +752,14 @@ q_1:        im 1
             dw _HomeUp
             set 0,(iy+3)            ; graph screen needs redraw
             res 4,(iy+9)            ; clear ON-key break flag
+            ld hl,(osmsg)
+            ld a,h
+            or l
+            ret z
+            rst $28
+            dw _PutS
+            rst $28
+            dw _NewLine
             ret
 
 ; ===================================================================== bits
@@ -4243,3 +4340,4 @@ code_end:
             include "data.inc"
 
 prog_end:
+DATA_LEN    equ prog_end-DATA_AT

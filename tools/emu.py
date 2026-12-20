@@ -30,15 +30,16 @@ OP1 = 0x8478
 
 
 class Calc:
-    def __init__(self, save=None, archived=True, stages=range(1, 10)):
+    def __init__(self, save=None, archived=True, stages=range(1, 10), data=True):
         self.m = z80.Z80Machine()
         self.vars = {}           # name -> dict(addr | page/faddr, size)
         self.ram_ptr = 0xD000
         self.flash = {}
         self.page = 0
         self.bcalls = []
-        self._make_vars(save, archived, stages)
         self.syms = load_syms()
+        self.home = []           # text the game left on the home screen
+        self._make_vars(save, archived, stages, data)
         self.lcd = bytearray(12 * 64)
         self.row = 0
         self.col = 0
@@ -47,8 +48,12 @@ class Calc:
         self.frames = 0
         self.writes = 0
         m = self.m
+        # Asm( copies only the program (the part before the split) to $9D95;
+        # what lies behind it is junk until the game copies ONIDATA there
         prog = open(os.path.join(ROOT, 'build', 'ONIBLADE.bin'), 'rb').read()
-        m.set_memory_block(0x9D93, prog)
+        split = self.syms['SPLIT']
+        m.set_memory_block(0x9D93, prog[:2 + split] + bytes([0xFF]) * (len(prog) - 2 - split))
+        m.set_memory_block(0x89EC, (split + 2).to_bytes(2, 'little'))     # asm_prgm_size
         m.set_breakpoint(0x0028)                                           # bcalls
         m.set_memory_block(0x0100, bytes([0x76]))                          # exit trap
         m.sp = 0xFFF0
@@ -75,17 +80,18 @@ class Calc:
         self.vars[name] = dict(addr=addr, size=len(data))
         return addr
 
-    def _make_vars(self, save, archived, stages):
+    def _make_vars(self, save, archived, stages, with_data=True):
         if save is not None:
             self._alloc('ONISAVE', save)
         page, off = 0x08, 0x3F00          # first entry crosses a page boundary
         flat = bytearray()
-        for n in stages:
-            f = os.path.join(ROOT, 'build', 'ONIST%d.bin' % n)
+        files = [('ONIDATA', 'ONIDATA.bin')] if with_data else []
+        files += [('ONIST%d' % n, 'ONIST%d.bin' % n) for n in stages]
+        for name, fn in files:
+            f = os.path.join(ROOT, 'build', fn)
             if not os.path.exists(f):
                 continue
             data = open(f, 'rb').read()
-            name = 'ONIST%d' % n
             if not archived:
                 self._alloc(name, data)
                 continue
@@ -152,6 +158,16 @@ class Calc:
                     del self.vars[k]
         elif bid == 0x42E5:                     # _MemChk
             m.hl = 0xF000 - self.ram_ptr
+        elif bid == 0x42F7:                     # _InsertMem: must be right behind the program
+            size = m.memory[0x89EC] | (m.memory[0x89ED] << 8)
+            assert m.de == 0x9D95 + size, ('InsertMem at %04X, program ends %04X' % (m.de, 0x9D95 + size))
+            self.inserted = m.hl
+        elif bid == 0x450A:                     # _PutS
+            a, t = m.hl, ''
+            while m.memory[a]:
+                t += chr(m.memory[a])
+                a += 1
+            self.home.append(t)
         # _GrBufClr, _ClrLCDFull, _HomeUp: nothing to do
 
     def inp(self, port):
