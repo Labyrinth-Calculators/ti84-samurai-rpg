@@ -54,7 +54,7 @@ def main():
         sd = st.pack()
         open(os.path.join(BUILD, 'ONIST%d.bin' % n), 'wb').write(sd)
         open(os.path.join(BUILD, 'ONIST%d.8xv' % n), 'wb').write(
-            make_var(sd, 'ONIST%d' % n, 0x15, archived=True, comment='Blade of the Nine Oni stage %d' % n))
+            make_var(sd, 'ONIST%d' % n, 0x15, archived=False, comment='Blade of the Nine Oni stage %d' % n))
         print('stage %d: %d bytes' % (n, len(sd)))
 
 
