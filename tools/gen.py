@@ -343,23 +343,24 @@ XXXXXXXX
 XoXXXXoX
 .XX..XX.''')
 # hitodama: a floating ghost flame with a wisp of a tail
+# solid black so the slow LCD shows them; white eyes
 sprite('hitodama0', '''
 ...X....
-..XoX...
-..XooX..
-.XooooX.
-XoXooXoX
-XooooooX
-.XooooX.
+...XX...
+..XXXX..
+.XXXXXX.
+XXoXXoXX
+XXXXXXXX
+.XXXXXX.
 ..XXXX..''')
 sprite('hitodama1', '''
 ....X...
-...XoX..
-..XooX..
-.XooooX.
-XoXooXoX
-XooooooX
-.XooooX.
+...XX...
+..XXXX..
+.XXXXXX.
+XXoXXoXX
+XXXXXXXX
+.XXXXXX.
 ..XXXX..''')
 sprite('puff', '''
 .X...X..

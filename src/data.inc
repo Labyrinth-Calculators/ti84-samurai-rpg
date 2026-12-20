@@ -93,11 +93,11 @@ kappa1:
  db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $00,$7E,$81,$5A,$66,$FF,$BD,$66
 hitodama0:
- db $7C,$7E,$FF,$FF,$FF,$FF,$FF,$FF
- db $10,$28,$24,$42,$A5,$81,$42,$3C
+ db $3C,$7E,$FF,$FF,$FF,$FF,$FF,$FF
+ db $10,$18,$3C,$7E,$DB,$FF,$7E,$3C
 hitodama1:
- db $3E,$7E,$FF,$FF,$FF,$FF,$FF,$FF
- db $08,$14,$24,$42,$A5,$81,$42,$3C
+ db $3C,$7E,$FF,$FF,$FF,$FF,$FF,$FF
+ db $08,$18,$3C,$7E,$DB,$FF,$7E,$3C
 puff:
  db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $44,$11,$A8,$2A,$54,$8A,$21,$48

@@ -1115,9 +1115,12 @@ ai_hitodama:
             and 63
             add a,20
             ld (ix+4),a
-ab_move:    ld a,(frame)
-            and 3
-            jr z,ai_touch
+ab_move:    ld a,(frame)            ; hover 16 frames, then drift 16
+            and 16
+            jr nz,ai_touch
+            ld a,(frame)            ; drifting: 1 px every other frame
+            and 1
+            jr nz,ai_touch
             ld a,(ix+3)
             and 1
             ld a,3
