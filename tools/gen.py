@@ -175,19 +175,40 @@ emit('tile_solid:')
 emit(db(SOLID + [1, 1]))
 
 # ---------------------------------------------------------------- sprites
-def sprite(name, art):
+def halo(mask):
+    """Grow a mask by one pixel in 8 directions: a white outline that keeps
+    sprites readable over busy ground on the slow LCD."""
+    out = []
+    for y in range(8):
+        v = 0
+        for dy in (-1, 0, 1):
+            if 0 <= y + dy < 8:
+                m = mask[y + dy]
+                v |= m | ((m << 1) & 0xFF) | (m >> 1)
+        out.append(v)
+    return out
+
+def sprite(name, art, outline=True):
     r = rows(art)
     emit(name + ':')
-    emit(db([bits(x, 'Xo') for x in r]))   # mask (1 = opaque)
+    mask = [bits(x, 'Xo') for x in r]
+    emit(db(halo(mask) if outline else mask))   # mask (1 = opaque)
     emit(db([bits(x, 'X') for x in r]))    # image (1 = black)
 
 def sprite16(name, art):
     r = rows(art, 16)
     q = {'tl': [x[:8] for x in r[:8]], 'tr': [x[8:] for x in r[:8]],
          'bl': [x[:8] for x in r[8:]], 'br': [x[8:] for x in r[8:]]}
+    # one-pixel white outline over the whole 16x16 shape
+    solid = [[c in 'Xo' for c in row] for row in r]
+    grown = [''.join('o' if any(0 <= y + dy < 16 and 0 <= x + dx < 16 and solid[y + dy][x + dx]
+                                for dy in (-1, 0, 1) for dx in (-1, 0, 1)) else '.'
+                     for x in range(16)) for y in range(16)]
+    m = {'tl': [x[:8] for x in grown[:8]], 'tr': [x[8:] for x in grown[:8]],
+         'bl': [x[:8] for x in grown[8:]], 'br': [x[8:] for x in grown[8:]]}
     emit(name + ':')
     for k in ('tl', 'tr', 'bl', 'br'):
-        emit(db([bits(x, 'Xo') for x in q[k]]))
+        emit(db([bits(x, 'o') for x in m[k]]))
         emit(db([bits(x, 'X') for x in q[k]]))
 
 P_DOWN0 = '''
@@ -396,7 +417,7 @@ XXXXXXXX
 ...XX...
 X..XX..X''')
 # HUD icons (drawn OR, mask unused)
-sprite('hud_full', '''
+sprite('hud_full', outline=False, art='''
 .XX.XX..
 XXXXXXX.
 XXXXXXX.
@@ -405,7 +426,7 @@ XXXXXXX.
 ...X....
 ........
 ........''')
-sprite('hud_empty', '''
+sprite('hud_empty', outline=False, art='''
 .XX.XX..
 X..X..X.
 X.....X.

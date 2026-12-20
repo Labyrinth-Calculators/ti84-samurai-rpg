@@ -32,89 +32,89 @@ tile_solid:
  db $00,$01,$01,$01,$01,$01,$01,$00,$00,$00,$00,$00,$00,$01,$01,$01
 player_gfx:
 player_0:
- db $18,$3C,$7E,$7E,$3C,$FF,$7E,$64
+ db $7E,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $18,$3C,$42,$66,$24,$FF,$5A,$64
 player_1:
- db $18,$3C,$7E,$7E,$3C,$FF,$7E,$26
+ db $7E,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $18,$3C,$42,$66,$24,$FF,$5A,$26
 player_2:
- db $18,$3C,$7E,$7E,$3C,$FF,$7E,$64
+ db $7E,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $18,$3C,$7E,$7E,$3C,$FF,$7E,$64
 player_3:
- db $18,$3C,$7E,$7E,$3C,$FF,$7E,$26
+ db $7E,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $18,$3C,$7E,$7E,$3C,$FF,$7E,$26
 player_4:
- db $0C,$3C,$7E,$7E,$3C,$7F,$3E,$36
+ db $7E,$FF,$FF,$FF,$FF,$FF,$FF,$7F
  db $0C,$3C,$4E,$5E,$0C,$7F,$3A,$36
 player_5:
- db $0C,$3C,$7E,$7E,$3C,$7F,$3E,$66
+ db $7E,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $0C,$3C,$4E,$5E,$0C,$7F,$3A,$66
 player_6:
- db $30,$3C,$7E,$7E,$3C,$FE,$7C,$6C
+ db $7E,$FF,$FF,$FF,$FF,$FF,$FF,$FE
  db $30,$3C,$72,$7A,$30,$FE,$5C,$6C
 player_7:
- db $30,$3C,$7E,$7E,$3C,$FE,$7C,$66
+ db $7E,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $30,$3C,$72,$7A,$30,$FE,$5C,$66
 sword_gfx:
 sword_0:
- db $10,$38,$7C,$38,$38,$38,$38,$10
+ db $7C,$FE,$FE,$FE,$7C,$7C,$7C,$7C
  db $10,$28,$7C,$28,$28,$28,$28,$10
 sword_1:
- db $10,$38,$38,$38,$38,$7C,$38,$10
+ db $7C,$7C,$7C,$7C,$FE,$FE,$FE,$7C
  db $10,$28,$28,$28,$28,$7C,$28,$10
 sword_2:
- db $00,$00,$02,$7F,$FF,$7F,$02,$00
+ db $00,$07,$FF,$FF,$FF,$FF,$FF,$07
  db $00,$00,$02,$7D,$85,$7D,$02,$00
 sword_3:
- db $00,$00,$40,$FE,$FF,$FE,$40,$00
+ db $00,$E0,$FF,$FF,$FF,$FF,$FF,$E0
  db $00,$00,$40,$BE,$A1,$BE,$40,$00
 sword_4:
- db $C0,$E0,$70,$38,$1E,$0E,$0F,$03
+ db $F0,$F8,$FC,$FF,$7F,$3F,$1F,$1F
  db $C0,$A0,$50,$28,$16,$0A,$0D,$03
 sword_5:
- db $03,$07,$0E,$1C,$78,$70,$F0,$C0
+ db $0F,$1F,$3F,$FF,$FE,$FC,$F8,$F8
  db $03,$05,$0A,$14,$68,$50,$B0,$C0
 sword_6:
- db $03,$0F,$0E,$1E,$38,$70,$E0,$C0
+ db $1F,$1F,$3F,$7F,$FF,$FC,$F8,$F0
  db $03,$0D,$0A,$16,$28,$50,$A0,$C0
 sword_7:
- db $C0,$F0,$70,$78,$1C,$0E,$07,$03
+ db $F8,$F8,$FC,$FE,$FF,$3F,$1F,$0F
  db $C0,$B0,$50,$68,$14,$0A,$05,$03
 shuri0:
- db $00,$10,$18,$7E,$38,$10,$00,$00
+ db $38,$3C,$FF,$FF,$FF,$7C,$38,$00
  db $00,$10,$18,$66,$38,$10,$00,$00
 shuri1:
- db $00,$24,$18,$18,$18,$24,$00,$00
+ db $7E,$7E,$7E,$3C,$7E,$7E,$7E,$00
  db $00,$24,$18,$00,$18,$24,$00,$00
 kappa0:
- db $7E,$BD,$7E,$7E,$7E,$FF,$7E,$81
+ db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $7E,$81,$5A,$42,$66,$FF,$5A,$81
 kappa1:
- db $00,$7E,$BD,$7E,$7E,$FF,$FF,$66
+ db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $00,$7E,$81,$5A,$66,$FF,$BD,$66
 hitodama0:
- db $10,$38,$3C,$7E,$FF,$FF,$7E,$3C
+ db $7C,$7E,$FF,$FF,$FF,$FF,$FF,$FF
  db $10,$28,$24,$42,$A5,$81,$42,$3C
 hitodama1:
- db $08,$1C,$3C,$7E,$FF,$FF,$7E,$3C
+ db $3E,$7E,$FF,$FF,$FF,$FF,$FF,$FF
  db $08,$14,$24,$42,$A5,$81,$42,$3C
 puff:
- db $44,$11,$A8,$2A,$54,$8A,$21,$48
+ db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $44,$11,$A8,$2A,$54,$8A,$21,$48
 heart:
- db $00,$6C,$FE,$FE,$7C,$38,$10,$00
+ db $FE,$FF,$FF,$FF,$FF,$FE,$7C,$38
  db $00,$6C,$92,$82,$44,$28,$10,$00
 gem:
- db $10,$38,$7C,$FE,$7C,$38,$10,$00
+ db $7C,$FE,$FF,$FF,$FF,$FE,$7C,$38
  db $10,$28,$44,$82,$44,$28,$10,$00
 key:
- db $38,$6C,$7C,$38,$10,$18,$10,$18
+ db $FE,$FE,$FE,$FE,$7C,$3C,$3C,$3C
  db $38,$44,$44,$38,$10,$18,$10,$18
 vessel:
- db $66,$FF,$FF,$FF,$7E,$3C,$18,$00
+ db $FF,$FF,$FF,$FF,$FF,$FF,$7E,$3C
  db $66,$FF,$BF,$FF,$7E,$3C,$18,$00
 seal:
- db $99,$3C,$7E,$7E,$7E,$FF,$18,$99
+ db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $99,$24,$42,$52,$52,$FF,$18,$99
 hud_full:
  db $6C,$FE,$FE,$7C,$38,$10,$00,$00
@@ -123,22 +123,22 @@ hud_empty:
  db $6C,$92,$82,$44,$28,$10,$00,$00
  db $6C,$92,$82,$44,$28,$10,$00,$00
 boss0:
- db $07,$1F,$3F,$7F,$7F,$FF,$FF,$FF
+ db $3F,$7F,$FF,$FF,$FF,$FF,$FF,$FF
  db $07,$18,$2A,$4A,$46,$84,$FF,$AA
- db $E0,$F8,$FC,$FE,$FE,$FF,$FF,$FF
+ db $FC,$FE,$FF,$FF,$FF,$FF,$FF,$FF
  db $E0,$18,$54,$52,$62,$21,$FF,$55
- db $FF,$7F,$7F,$7F,$3F,$49,$92,$00
+ db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $FF,$42,$5A,$42,$3F,$49,$92,$00
- db $FF,$FE,$FE,$FE,$FC,$92,$49,$00
+ db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $FF,$42,$5A,$42,$FC,$92,$49,$00
 boss1:
- db $07,$1F,$3F,$7F,$7F,$FF,$FF,$FF
+ db $3F,$7F,$FF,$FF,$FF,$FF,$FF,$FF
  db $07,$18,$2A,$4A,$46,$84,$FF,$AA
- db $E0,$F8,$FC,$FE,$FE,$FF,$FF,$FF
+ db $FC,$FE,$FF,$FF,$FF,$FF,$FF,$FF
  db $E0,$18,$54,$52,$62,$21,$FF,$55
- db $FF,$7F,$7F,$7F,$3F,$25,$4A,$00
+ db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $FF,$42,$5A,$42,$3F,$25,$4A,$00
- db $FF,$FE,$FE,$FE,$FC,$A4,$52,$00
+ db $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
  db $FF,$42,$5A,$42,$FC,$A4,$52,$00
 font:
  db $40,$A0,$E0,$A0,$A0   ; 'A'

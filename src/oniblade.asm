@@ -401,7 +401,7 @@ up_noatk:
             ld a,(newkeys)
             bit K_2ND,a
             jr z,up_noswing
-            ld a,10
+            ld a,13
             ld (patk),a
             ret
 up_noswing:
@@ -629,7 +629,7 @@ ts_find:    ld a,(ix+0)
             jr c,ts_none
             ld a,(pdir)
             ld (ix+3),a
-            ld (ix+4),24            ; range in frames
+            ld (ix+4),36            ; range in frames
 ts_none:    pop af
             ret
 
@@ -638,7 +638,7 @@ ts_none:    pop af
 sword_entry:
             ld a,(patk)
             ld c,0
-            cp 9
+            cp 10
             jr nc,se_ph
             inc c
             cp 7
@@ -1196,7 +1196,7 @@ ai_puff:
 ai_shuri:
             dec (ix+4)
             jr z,sh_gone
-            ld b,3
+            ld b,2
 sh_mv:      push bc
             ld a,(ix+3)
             call ent_step
@@ -1689,8 +1689,8 @@ de_loop:    push bc
             or a
             jr z,de_vis
             ld a,(frame)
-            and 1
-            jr nz,de_next           ; flash when hurt
+            and 4
+            jr nz,de_next           ; flash when hurt (slow, so the LCD keeps up)
 de_vis:     ld a,(ix+0)
             dec a
             add a,a
@@ -2529,7 +2529,7 @@ fd_l:       dec bc
             or c
             jr nz,fd_l
             ret
-FRAME_WAIT  equ 2600
+FRAME_WAIT  equ 4000
 
 ; xorshift 16 (7,9,8). returns a; keeps everything else
 rand:
