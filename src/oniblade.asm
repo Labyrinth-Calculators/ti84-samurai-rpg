@@ -31,8 +31,8 @@ T_WALL      equ 6
 T_SHRINE    equ 12
 
 ; ---- entity types
-E_SLIME     equ 1
-E_BAT       equ 2
+E_SLIME     equ 1           ; kappa
+E_BAT       equ 2           ; hitodama
 E_BOSS      equ 3
 E_PUFF      equ 4
 E_HEART     equ 5
@@ -1064,9 +1064,9 @@ ue_loop:    push bc
 
 ue_dispatch:
             dec a
-            jp z,ai_slime
+            jp z,ai_kappa
             dec a
-            jp z,ai_bat
+            jp z,ai_hitodama
             dec a
             jp z,ai_boss
             dec a
@@ -1075,12 +1075,12 @@ ue_dispatch:
             jp z,ai_shuri
             jp ai_pickup
 
-ai_slime:
+ai_kappa:
             call ent_hurt
             jr c,ai_touch
             dec (ix+4)
             jr nz,as_move
-            call dir_to_player      ; slimes lean toward Jenkin
+            call dir_to_player      ; kappa lean toward Jenkin
             ld c,a
             call rand
             and 3
@@ -1094,8 +1094,8 @@ as_set:     ld (ix+3),a
             and 31
             add a,10
             ld (ix+4),a
-as_move:    ld a,(frame)
-            and 1
+as_move:    ld a,(frame)            ; kappa hop: 8 frames moving, 8 resting
+            and 8
             jr nz,ai_touch
             ld a,(ix+3)
             call ent_step
@@ -1103,7 +1103,7 @@ as_move:    ld a,(frame)
             ld (ix+4),1
 ai_touch:   jp ent_touch
 
-ai_bat:
+ai_hitodama:
             call ent_hurt
             jr c,ai_touch
             dec (ix+4)
@@ -1724,7 +1724,7 @@ de_next:    ld de,8
             djnz de_loop
             ret
 
-ent_gfx:    dw slime0,slime1, bat0,bat1, boss0,boss1, puff,puff
+ent_gfx:    dw kappa0,kappa1, hitodama0,hitodama1, boss0,boss1, puff,puff
             dw heart,heart, gem,gem, key,key, vessel,vessel
             dw seal,seal, shuri0,shuri1
 

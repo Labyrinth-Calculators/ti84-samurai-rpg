@@ -302,42 +302,44 @@ sprite('shuri1', '''
 ..X..X..
 ........
 ........''')
-sprite('slime0', '''
-........
-...XX...
-..XooX..
-.XoooXX.
-.XoXoXX.
-XooooooX
-XXXXXXXX
-........''')
-sprite('slime1', '''
-........
-........
-..XXXX..
-.XoooXX.
-XoXoXooX
-XooooooX
-XXXXXXXX
-........''')
-sprite('bat0', '''
-X......X
-XX.XX.XX
+# kappa: river imp with a water dish on its head. 0 = mid-hop, 1 = crouched
+sprite('kappa0', '''
+.XXXXXX.
+X.oooo.X
+.XoXXoX.
+.XooooX.
+.XXooXX.
 XXXXXXXX
 .XoXXoX.
-..XXXX..
-...XX...
+X......X''')
+sprite('kappa1', '''
 ........
-........''')
-sprite('bat1', '''
-........
-...XX...
 .XXXXXX.
-XXoXXoXX
-X.XXXX.X
-X......X
-........
-........''')
+X.oooo.X
+.XoXXoX.
+.XXooXX.
+XXXXXXXX
+XoXXXXoX
+.XX..XX.''')
+# hitodama: a floating ghost flame with a wisp of a tail
+sprite('hitodama0', '''
+...X....
+..XoX...
+..XooX..
+.XooooX.
+XoXooXoX
+XooooooX
+.XooooX.
+..XXXX..''')
+sprite('hitodama1', '''
+....X...
+...XoX..
+..XooX..
+.XooooX.
+XoXooXoX
+XooooooX
+.XooooX.
+..XXXX..''')
 sprite('puff', '''
 .X...X..
 ...X...X
@@ -607,7 +609,7 @@ T.b......b.T
 T.bbbbbbbb.T
 T..........T
 TTTTT..TTTTT''',
- # 3 W: tall grass
+ # 3 W: tall grass (kappa)
  '''
 TTTTT..TTTTT
 T,,,,..,,,,T
@@ -662,17 +664,17 @@ T.RR....RR.T
 T....**....T
 TTTTTTTTTTTT''',
 ]
-E = {'slime': 1, 'bat': 2, 'boss': 3, 'key': 7, 'vessel': 8}
+E = {'kappa': 1, 'hitodama': 2, 'boss': 3, 'key': 7, 'vessel': 8}
 ENTS = [
- [('vessel', 5, 2), ('bat', 9, 5)],
+ [('vessel', 5, 2), ('hitodama', 9, 5)],
  [('boss', 5, 2)],
- [('key', 5, 3), ('bat', 2, 5), ('bat', 9, 1)],
- [('slime', 2, 1), ('slime', 9, 5), ('slime', 7, 3)],
- [('slime', 2, 5), ('slime', 9, 1)],
- [('slime', 2, 1), ('slime', 9, 5), ('bat', 6, 4)],
- [('bat', 3, 2), ('bat', 8, 4)],
- [('slime', 9, 4)],
- [('slime', 1, 1), ('slime', 10, 5), ('slime', 6, 3)],
+ [('key', 5, 3), ('hitodama', 2, 5), ('hitodama', 9, 1)],
+ [('kappa', 2, 1), ('kappa', 9, 5), ('kappa', 7, 3)],
+ [('kappa', 2, 5), ('kappa', 9, 1)],
+ [('kappa', 2, 1), ('kappa', 9, 5), ('hitodama', 6, 4)],
+ [('hitodama', 3, 2), ('hitodama', 8, 4)],
+ [('kappa', 9, 4)],
+ [('kappa', 1, 1), ('kappa', 10, 5), ('kappa', 6, 3)],
 ]
 emit('stage1_rooms:')
 for i, art in enumerate(ROOMS):
