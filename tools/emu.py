@@ -52,6 +52,7 @@ class Calc:
         m.set_breakpoint(self.syms['msg_screen'])
         self.msgs = 0
         self.exited = False
+        self.recording = None
         self.frame_ticks = []
         self.total = 0
 
@@ -92,6 +93,8 @@ class Calc:
                 self.msgs += 1
             if self.m.pc == self.syms['lcd_copy']:
                 self.frames += 1
+                if self.recording is not None:
+                    self.recording.append(bytes(self.lcd))
                 self.frame_ticks.append(self.total - self.m.ticks_to_stop)
             self.m.step_over_breakpoint()
 
@@ -125,6 +128,18 @@ class Calc:
 
     def peek(self, name, off=0):
         return self.m.memory[self.syms[name] + off] if isinstance(name, str) else self.m.memory[name + off]
+
+    def image(self, lcd=None, scale=4):
+        lcd = self.lcd if lcd is None else lcd
+        img = Image.new('L', (96, 64), 255)
+        px = img.load()
+        for y in range(64):
+            for bx in range(12):
+                v = lcd[y * 12 + bx]
+                for k in range(8):
+                    if v & (0x80 >> k):
+                        px[bx * 8 + k, y] = 30
+        return img.resize((96 * scale, 64 * scale), Image.NEAREST)
 
     def shot(self, path, scale=4):
         img = Image.new('L', (96, 64), 255)
