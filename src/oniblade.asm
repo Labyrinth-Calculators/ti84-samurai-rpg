@@ -1419,6 +1419,9 @@ he_loop:    push bc
             ld a,(ix+0)
             cp E_BOSS
             jr nz,he_vis
+            ld a,(f_shut)           ; no hurting it before the gates shut
+            or a
+            jr z,he_next
             ld a,(b_hide)
             or a
             jr nz,he_next
@@ -1577,18 +1580,35 @@ check_shutter:
             ld a,(f_shut)
             or a
             ret nz
-            ld a,(px)               ; wait until Jenkin is well inside
-            cp 9
+            ld a,(px)               ; one step in from the edge is enough
+            cp 8
             ret c
-            cp 80
+            cp 81
             ret nc
             ld a,(py)
-            cp 17
+            cp 16
             ret c
-            cp 48
+            cp 49
             ret nc
             ld a,1
             ld (f_shut),a
+            ld a,(px)               ; a fall now puts him back here, inside
+            ld (entry_x),a
+            ld a,(py)
+            ld (entry_y),a
+            ld hl,ents              ; the boss starts at the far (top) end
+            ld b,NENTS
+            ld de,ES
+cs_fb:      ld a,(hl)
+            cp E_BOSS
+            jr nz,cs_fn
+            inc hl
+            inc hl
+            ld (hl),16
+            jr cs_fd
+cs_fn:      add hl,de
+            djnz cs_fb
+cs_fd:
             ld hl,room              ; every open edge tile becomes a shutter
             ld b,12
             ld de,1
@@ -1613,7 +1633,7 @@ check_shutter:
             ld (b_sub),a
             ld a,7                  ; wait a moment, then the script
             ld (b_pat),a
-            ld a,30
+            ld a,50                 ; a breath before the fight starts
             ld (b_cnt),a
             ld hl,(stg_tboss)
             jp msg_screen

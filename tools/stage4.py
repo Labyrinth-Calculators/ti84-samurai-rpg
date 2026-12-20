@@ -39,8 +39,8 @@ SPEC = dict(
 #..........# P..P....P..P P_____R___$P P~~~~~~~~~~P
 #.__....__.# P....1.....P P_R________P P~__h___h_~P
 #.__.B..__.# P.P......P.. .______R___P P~___R____~P
-#..........# P....P.1...P P______R___P P~________~P
-#.R......R.# P..........P P_R____R___P P~~~~__~~~~P
+#..........# P....P.1...P P______R___P P~........~P
+#.R......R.# P..........P P_R__..R___P P~~~~..~~~~P
 #####..##### PPPPP..PPPPP PPPPP..PPPPP PPPPP..PPPPP
 
 #####DD##### PPPPP..PPPPP PPPPP..PPPPP PPPPP..PPPPP
@@ -52,7 +52,7 @@ P..........P P....__....P P...d..d...P P..........P
 PPPPP..PPPPP PPPPP__PPPPP PPPPP..PPPPP PPPPPPPPPPPP
 
 PPPPP..PPPPP PPPPP..PPPPP PPPPP..PPPPP PPPPPPPPPPPP
-P....P.....P P..........P P_______R_.. ..R...P...KP
+P....P.....P P..........P P____.._R_.. ..R...P...KP
 P.R.....1..P P.P..__..P.P P__R_______P P....2.....P
 P..@........ .....L...... .______R___P P..P....P..P
 P.....R....P P.P..__..P.P P_____R____P P.d......d.P
