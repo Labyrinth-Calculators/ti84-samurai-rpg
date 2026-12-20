@@ -27,7 +27,7 @@ The game needs about 14 KB of free RAM to start (2nd, MEM, 2: Mem Management sho
 Back up your calculator first if it holds things you care about; assembly programs can crash and clear RAM.
 
 ## Controls
-Arrows walk, 2nd swings the katana, ALPHA throws a shuriken, GRAPH opens the map, ENTER pauses, MODE shows status, CLEAR saves and quits.
+Arrows walk, 2nd swings the katana, ALPHA throws a shuriken, GRAPH opens the map, ENTER pauses, MODE shows status, CLEAR saves and quits; next time PLAY puts you back on the same spot (inside a shut boss arena it uses the last stone lantern instead).
 
 ## Gems and upgrades
 Gems are a running score. Reaching a total unlocks an upgrade:

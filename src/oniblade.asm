@@ -81,7 +81,7 @@ ES          equ 10              ; bytes per entity
 MAXSTAGE    equ 3072            ; biggest stage file
 SH_SIZE     equ 66              ; stage header
 NPTRS       equ 13
-GS_SIZE     equ 35
+GS_SIZE     equ 40
 
 ; ---- RAM layout
 room        equ VARS            ; 84 bytes, current room tiles 12x7
@@ -145,10 +145,15 @@ gs_doorbits equ gs+19
 gs_vesbits  equ gs+23
 gs_litbits  equ gs+27
 gs_visbits  equ gs+31
+gs_rvalid   equ gs+35           ; 1: continue where Jenkin was on quitting
+gs_rroom    equ gs+36
+gs_rx       equ gs+37
+gs_ry       equ gs+38
+gs_rhp      equ gs+39
 GS_STAGE    equ gs+9
 GS_STAGE_N  equ 26
 
-rt          equ VARS+285
+rt          equ VARS+290
 px          equ rt+0
 py          equ rt+1
 pdir        equ rt+2
@@ -320,7 +325,21 @@ tp_go:      ld a,(gs_cproom)
             cp $FF
             jp z,begin_stage
             call load_stage
-            jp resume
+            ld a,(gs_rvalid)
+            or a
+            jp z,resume
+            xor a                   ; back to the exact spot of the quit
+            ld (gs_rvalid),a
+            call respawn
+            ld a,(gs_rroom)
+            call rs_room            ; roomx, roomy from that room
+            ld a,(gs_rx)
+            ld (px),a
+            ld a,(gs_ry)
+            ld (py),a
+            ld a,(gs_rhp)
+            ld (php),a
+            jp game_start
 title_new:
             ld hl,gs
             ld b,GS_SIZE
@@ -418,8 +437,8 @@ respawn:                            ; put Jenkin at the checkpoint
             ld (px),a
             ld a,(gs_cpy)
             ld (py),a
-            ld a,(gs_cproom)        ; room index -> roomx, roomy
-            ld b,0
+            ld a,(gs_cproom)
+rs_room:    ld b,0                  ; room index a -> roomx, roomy
             ld hl,stg_w
 rs_div:     cp (hl)
             jr c,rs_done
@@ -498,9 +517,34 @@ if_have:    ld a,b
             or a
             ld hl,txt_unarc
             jp nz,fatal
+            ex de,hl
+            ld c,(hl)
+            inc hl
+            ld b,(hl)
+            inc hl
+            ld (savep),hl
+            push hl
+            ld hl,GS_SIZE-1
+            or a
+            sbc hl,bc
+            pop hl
+            jr c,if_tmp             ; full size: use it
+            ld de,gs                ; an older, shorter save: copy it out,
+            ldir                    ; make a new one and copy it back
+            ld hl,name_save
+            call find_var
+            rst $28
+            dw _DelVarArc
+            ld hl,name_save
+            call find_var
+            ld hl,GS_SIZE
+            call create_var
             inc de
             inc de
             ld (savep),de
+            ld hl,gs
+            ld bc,GS_SIZE
+            ldir
 if_tmp:     ld hl,name_tmp
             call find_var
             ld hl,MAXSTAGE
@@ -732,7 +776,30 @@ name_stage: db $15,"ONIST1",0,0
 
 ; ---------------------------------------------------------------------
 quit_save:                          ; CLEAR during play: save and quit
-            call save_game
+            xor a
+            ld (gs_rvalid),a
+            ld a,(stg_broom)        ; not in a shut boss arena: lantern then
+            ld b,a
+            ld a,(roomidx)
+            cp b
+            jr nz,qs_ok
+            ld a,(f_shut)
+            or a
+            jr z,qs_ok
+            ld a,(gs_boss)
+            or a
+            jr z,qs_sv
+qs_ok:      ld a,1
+            ld (gs_rvalid),a
+            ld a,(roomidx)
+            ld (gs_rroom),a
+            ld a,(px)
+            ld (gs_rx),a
+            ld a,(py)
+            ld (gs_ry),a
+            ld a,(php)
+            ld (gs_rhp),a
+qs_sv:      call save_game
 quit:
             ld sp,(savesp)
             ld a,$FF
@@ -4057,7 +4124,45 @@ mp_noe:     ld a,(tmp2)
             ld d,a
             call vline
             pop de
-mp_nos:     ; boss room still guarded: draw a '!'
+mp_nos:     ld a,(tmp2)             ; north and west links too, so a way
+            bit 2,a                 ; into an unseen room always shows
+            jr z,mp_now
+            ld a,(stg_msx)
+            ld hl,stg_mbw
+            sub (hl)
+            ld b,a
+            ld a,(mp_x)
+            sub b
+            ld b,a
+            ld a,(mp_y)
+            add a,e
+            ld c,a
+            push de
+            ld a,(stg_msx)
+            sub (hl)
+            ld d,a
+            call hline
+            pop de
+mp_now:     ld a,(tmp2)
+            bit 0,a
+            jr z,mp_non
+            ld a,(stg_msy)
+            ld hl,stg_mbh
+            sub (hl)
+            ld c,a
+            ld a,(mp_y)
+            sub c
+            ld c,a
+            ld a,(mp_x)
+            add a,d
+            ld b,a
+            push de
+            ld a,(stg_msy)
+            sub (hl)
+            ld d,a
+            call vline
+            pop de
+mp_non:     ; boss room still guarded: draw a '!'
             ld a,(stg_broom)
             ld b,a
             ld a,(mp_i)
