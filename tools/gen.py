@@ -534,15 +534,15 @@ TEXT = {
                 'SAMURAI, SWEARS TO HUNT\n'
                 'EACH ONI LORD AND RING\n'
                 'THE BELLS ONCE MORE.\n'
-                '\n'
-                'STAGE 1: MOSSY GLADE'),
+                'STAGE 1: MOSSY GLADE\n'
+                'FIND THE KEY, OPEN THE\n'
+                'GATE, BEAT THORNBACK.'),
  'txt_intro3': ('ARROWS: WALK\n'
                 '2ND: KATANA SWING\n'
                 'ALPHA: THROW SHURIKEN\n'
-                'MODE: STATUS\n'
-                'CLEAR: SAVE AND QUIT\n'
-                'FIND THE KEY. OPEN THE\n'
-                'GATE. BEAT THORNBACK.'),
+                'MODE: STATUS GRAPH: MAP\n'
+                'ENTER: PAUSE\n'
+                'CLEAR: SAVE AND QUIT'),
  'txt_key': 'YOU FOUND THE GATE KEY!\n\nIT OPENS THE STONE\nGATE NORTH OF HERE.',
  'txt_vessel': 'HEART VESSEL!\n\nYOUR LIFE GROWS BY\nONE HEART.',
  'txt_shrine': 'STONE LANTERN\n\nCHECKPOINT SET.\nLIFE RESTORED.',
@@ -569,6 +569,8 @@ TEXT = {
  'txt_beaten': 'BEATEN',
  'txt_awake': 'AWAKE',
  'txt_press': '2ND >',
+ 'txt_paused': 'PAUSED',
+ 'txt_map': 'MAP: MOSSY GLADE',
 }
 emit()
 for k, v in TEXT.items():

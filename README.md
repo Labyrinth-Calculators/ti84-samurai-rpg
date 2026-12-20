@@ -12,7 +12,7 @@ Keep the program in RAM: the game saves inside itself. Back up your calculator f
 assembly programs can crash and clear RAM.
 
 ## Controls
-Arrows walk, 2nd swings the katana, ALPHA throws a shuriken, MODE shows status, CLEAR saves and quits.
+Arrows walk, 2nd swings the katana, ALPHA throws a shuriken, GRAPH opens the map, ENTER pauses, MODE shows status, CLEAR saves and quits.
 
 ## Building
 Needs pasmo and Python 3: `python3 tools/build.py` writes build/ONIBLADE.8xp.

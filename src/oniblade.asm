@@ -99,6 +99,13 @@ tmp1        equ VARS+202
 tmp2        equ VARS+203
 newkeys     equ VARS+204
 in_game     equ VARS+205
+keys2       equ VARS+206        ; bit 0 GRAPH (map), bit 1 ENTER (pause)
+keys2prev   equ VARS+207
+newkeys2    equ VARS+208
+visited     equ VARS+209        ; 9 bytes, 1 = room seen
+mp_x        equ VARS+218        ; map drawing scratch
+mp_y        equ VARS+219
+mp_i        equ VARS+220
 
             org $9D93
             db $BB,$6D          ; AsmPrgm token
@@ -196,6 +203,12 @@ main_loop:
             ld a,(newkeys)
             bit K_MODE,a
             call nz,status_screen
+            ld a,(newkeys2)
+            bit 0,a
+            call nz,map_screen
+            ld a,(newkeys2)
+            bit 1,a
+            call nz,pause_screen
             ld hl,frame
             inc (hl)
             call update_player
@@ -225,6 +238,11 @@ new_game:
             ld (f_boss),a
             ld (f_seal),a
             ld (f_vessel),a
+            ld hl,visited
+            ld b,9
+ng_vis:     ld (hl),a
+            inc hl
+            djnz ng_vis
             ld a,START_ROOMY*3+START_ROOMX
             ld (cp_room),a
             ld a,START_X
@@ -302,6 +320,10 @@ save_game:
             ld (save_fdoor),a
             ld a,(f_vessel)
             ld (save_fvessel),a
+            ld hl,visited
+            ld de,save_visited
+            ld bc,9
+            ldir
             ret
 
 load_game:
@@ -324,6 +346,10 @@ load_game:
             ld (f_door),a
             ld a,(save_fvessel)
             ld (f_vessel),a
+            ld hl,save_visited
+            ld de,visited
+            ld bc,9
+            ldir
             jp respawn
 
 ; ---------------------------------------------------------------------
@@ -855,6 +881,14 @@ load_room:
             ld a,(roomx)
             add a,b
             ld (roomidx),a
+            ld hl,visited           ; remember this room for the map
+            add a,l
+            ld l,a
+            adc a,h
+            sub l
+            ld h,a
+            ld (hl),1
+            ld a,(roomidx)
             ld l,a
             ld h,0
             add hl,hl               ; 2i
@@ -2046,6 +2080,340 @@ ss_3:       ld de,$3020
             call lcd_copy
             jp wait_2nd
 
+; ---------------------------------------------------------------------
+; ENTER: pause. Freezes the game under a small PAUSED box
+pause_screen:
+            ld hl,GBUF+12*25+3      ; clear a box 48 x 15 px in the middle
+            ld c,15
+pz_row:     ld b,6
+            push hl
+pz_col:     ld (hl),0
+            inc hl
+            djnz pz_col
+            pop hl
+            ld de,12
+            add hl,de
+            dec c
+            jr nz,pz_row
+            ld b,24                 ; box outline
+            ld c,25
+            ld d,48
+            ld e,15
+            call rect
+            ld hl,txt_paused
+            ld de,$241E             ; x=36 y=30
+            call draw_str
+            call lcd_copy
+            call read_keys
+pz_wait:    call frame_delay
+            call read_keys
+            ld a,(newkeys2)
+            and 2                   ; ENTER again
+            jr nz,pz_done
+            ld a,(newkeys)
+            bit K_2ND,a
+            jr z,pz_wait
+pz_done:    ld a,$FF                ; swallow the press
+            ld (keys),a
+            ld (keys2),a
+            ret
+
+; GRAPH: map of the stage. Rooms you have visited, Jenkin's spot,
+; the paths between rooms and the boss room
+MAP_X0      equ 17
+MAP_Y0      equ 12
+map_screen:
+            call clr_gbuf
+            call draw_border
+            ld hl,txt_map
+            ld de,$0303
+            call draw_str
+            xor a
+            ld (mp_i),a
+mp_room:    ld a,(mp_i)
+            ld hl,visited
+            add a,l
+            ld l,a
+            adc a,h
+            sub l
+            ld h,a
+            ld a,(hl)
+            or a
+            jp z,mp_next
+            call mp_origin          ; mp_x, mp_y = room's corner
+            ld a,(mp_x)
+            ld b,a
+            ld a,(mp_y)
+            ld c,a
+            ld d,18
+            ld e,11
+            call rect
+            ; path to the east (tile 47 = row 3, column 11)
+            ld a,(mp_i)
+            ld c,a
+            ld e,47
+            call room_open
+            jr z,mp_noe
+            ld a,(mp_x)
+            add a,18
+            ld b,a
+            ld a,(mp_y)
+            add a,5
+            ld c,a
+            ld d,4
+            call hline
+mp_noe:     ; path to the south (tile 77 = row 6, column 5)
+            ld a,(mp_i)
+            ld c,a
+            ld e,77
+            call room_open
+            jr z,mp_nos
+            ld a,(mp_x)
+            add a,8
+            ld b,a
+            ld a,(mp_y)
+            add a,11
+            ld c,a
+            ld d,4
+            call vline
+            inc b
+            call vline
+mp_nos:     ; path to the west (tile 36 = row 3, column 0)
+            ld a,(mp_i)
+            ld c,a
+            ld e,36
+            call room_open
+            jr z,mp_now
+            ld a,(mp_x)
+            sub 4
+            ld b,a
+            ld a,(mp_y)
+            add a,5
+            ld c,a
+            ld d,4
+            call hline
+mp_now:     ; path to the north (tile 5 = row 0, column 5)
+            ld a,(mp_i)
+            ld c,a
+            ld e,5
+            call room_open
+            jr z,mp_non
+            ld a,(mp_x)
+            add a,8
+            ld b,a
+            ld a,(mp_y)
+            sub 4
+            ld c,a
+            ld d,4
+            call vline
+            inc b
+            call vline
+mp_non:     ; boss room still guarded: draw a '!'
+            ld a,(mp_i)
+            cp BOSS_ROOM
+            jr nz,mp_nob
+            ld a,(f_boss)
+            or a
+            jr nz,mp_nob
+            ld a,(mp_x)
+            add a,8
+            ld d,a
+            ld a,(mp_y)
+            add a,3
+            ld e,a
+            ld a,37                 ; '!'
+            call draw_char
+mp_nob:     ; Jenkin's room: a dot where he stands
+            ld a,(roomidx)
+            ld b,a
+            ld a,(mp_i)
+            cp b
+            jr nz,mp_next
+            ld hl,player_0          ; little Jenkin in the middle of the box
+            ld a,(mp_x)
+            add a,5
+            ld b,a
+            ld a,(mp_y)
+            add a,2
+            ld e,a
+            ld a,b
+            call putspr
+mp_next:    ld hl,mp_i
+            inc (hl)
+            ld a,(hl)
+            cp 9
+            jp c,mp_room
+            ld hl,txt_press
+            ld de,$4237
+            call draw_str
+            call lcd_copy
+            call read_keys
+mp_wait:    call frame_delay
+            call read_keys
+            ld a,(newkeys2)
+            and 1                   ; GRAPH again
+            jp nz,pz_done
+            ld a,(newkeys)
+            bit K_2ND,a
+            jr z,mp_wait
+            jp pz_done
+
+; room (mp_i) -> mp_x, mp_y (top-left of its box on the map)
+mp_origin:
+            ld a,(mp_i)
+            ld b,0
+mo_div:     cp 3
+            jr c,mo_done
+            sub 3
+            inc b
+            jr mo_div
+mo_done:    ld c,a                  ; c = column, b = row
+            add a,a
+            ld d,a                  ; 2c
+            add a,a
+            ld e,a                  ; 4c
+            add a,a
+            add a,a                 ; 16c
+            add a,e
+            add a,d                 ; 22c
+            add a,MAP_X0
+            ld (mp_x),a
+            ld a,b
+            ld c,a
+            add a,a
+            add a,a
+            add a,a
+            add a,a                 ; 16r
+            sub c                   ; 15r
+            add a,MAP_Y0
+            ld (mp_y),a
+            ret
+
+; a / 6 -> a
+div6:       ld c,0
+d6_l:       cp 6
+            jr c,d6_d
+            sub 6
+            inc c
+            jr d6_l
+d6_d:       ld a,c
+            ret
+
+; c = room, e = tile index. nz if that tile of the room is passable
+; (the stone gate counts as a path too)
+room_open:
+            ld a,e
+            ld (tmp1),a
+            ld l,c
+            ld h,0
+            add hl,hl
+            ld b,h
+            ld c,l                  ; 2i
+            add hl,hl
+            add hl,hl               ; 8i
+            ld d,h
+            ld e,l
+            add hl,hl
+            add hl,hl               ; 32i
+            add hl,de
+            add hl,bc               ; 42i
+            ld de,stage1_rooms
+            add hl,de
+            ld a,(tmp1)
+            srl a
+            ld e,a
+            ld d,0
+            add hl,de
+            ld e,(hl)
+            ld a,(tmp1)
+            and 1
+            ld a,e
+            jr nz,ro_low
+            rrca
+            rrca
+            rrca
+            rrca
+ro_low:     and $0F
+            cp T_DOOR
+            jr z,ro_yes
+            ld hl,tile_solid
+            add a,l
+            ld l,a
+            adc a,h
+            sub l
+            ld h,a
+            ld a,(hl)
+            xor 1                   ; z if solid
+            ret
+ro_yes:     or a
+            ret
+
+; b = x, c = y, d = length
+hline:      push bc
+            push de
+hl_l:       call pset
+            inc b
+            dec d
+            jr nz,hl_l
+            pop de
+            pop bc
+            ret
+vline:      push bc
+            push de
+vl_l:       call pset
+            inc c
+            dec d
+            jr nz,vl_l
+            pop de
+            pop bc
+            ret
+; outline: b = x, c = y, d = width, e = height
+rect:       push bc
+            push de
+            call hline              ; top
+            push de
+            ld d,e
+            call vline              ; left
+            pop de
+            push bc
+            ld a,c
+            add a,e
+            dec a
+            ld c,a
+            call hline              ; bottom
+            pop bc
+            ld a,b
+            add a,d
+            dec a
+            ld b,a
+            ld d,e
+            call vline              ; right
+            pop de
+            pop bc
+            ret
+; set pixel b = x, c = y. keeps bc, de
+pset:       push bc
+            push de
+            push hl
+            ld e,c
+            ld c,b
+            call buf_addr
+            ld a,c
+            and 7
+            ld b,a
+            ld a,$80
+            inc b
+ps_sh:      dec b
+            jr z,ps_set
+            rrca
+            jr ps_sh
+ps_set:     or (hl)
+            ld (hl),a
+            pop hl
+            pop de
+            pop bc
+            ret
+
 ; ===================================================================== hardware
 lcd_cmd:
             call lcd_wait
@@ -2088,6 +2456,9 @@ lc_row:     ld a,(hl)
 read_keys:
             ld a,(keys)
             ld (keysprev),a
+            ld a,(keys2)
+            ld (keys2prev),a
+            ld c,0
             ld a,$FE                ; arrows
             call key_group
             and $0F
@@ -2098,8 +2469,11 @@ read_keys:
             jr z,rk_1
             set K_2ND,b
 rk_1:       bit 6,a
-            jr z,rk_2
+            jr z,rk_1b
             set K_MODE,b
+rk_1b:      bit 0,a                 ; GRAPH = map
+            jr z,rk_2
+            set 0,c
 rk_2:       ld a,$DF                ; ALPHA (bit 7)
             call key_group
             bit 7,a
@@ -2107,10 +2481,19 @@ rk_2:       ld a,$DF                ; ALPHA (bit 7)
             set K_ALPHA,b
 rk_3:       ld a,$FD                ; CLEAR (bit 6)
             call key_group
-            bit 6,a
+            bit 0,a                 ; ENTER = pause
+            jr z,rk_3b
+            set 1,c
+rk_3b:      bit 6,a
             jr z,rk_4
             set K_CLEAR,b
-rk_4:       ld a,b
+rk_4:       ld a,c
+            ld (keys2),a
+            ld a,(keys2prev)
+            cpl
+            and c
+            ld (newkeys2),a
+            ld a,b
             ld (keys),a
             ld a,(keysprev)
             cpl
@@ -2183,6 +2566,7 @@ save_keys:    db 0
 save_fkey:    db 0
 save_fdoor:   db 0
 save_fvessel: db 0
+save_visited: db 0,0,0,0,0,0,0,0,0
 
             include "data.inc"
 

@@ -11,7 +11,7 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 KEYS = {  # name: (group mask, bit)
     'down': (0xFE, 0), 'left': (0xFE, 1), 'right': (0xFE, 2), 'up': (0xFE, 3),
-    '2nd': (0xBF, 5), 'mode': (0xBF, 6), 'alpha': (0xDF, 7), 'clear': (0xFD, 6),
+    '2nd': (0xBF, 5), 'graph': (0xBF, 0), 'enter': (0xFD, 0), 'mode': (0xBF, 6), 'alpha': (0xDF, 7), 'clear': (0xFD, 6),
 }
 
 
