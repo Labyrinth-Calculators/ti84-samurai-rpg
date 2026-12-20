@@ -76,7 +76,7 @@ SPEC = dict(
 ############ ############ ############ ############
 ''',
     enemies=[
-        dict(beh=WALK, hp=3, spd=1, flags=ARMOR, art=('shadow0', 'shadow1')),
+        dict(beh=WALK, hp=4, spd=1, art=('shadow0', 'shadow1')),
         dict(beh=CHARGE, hp=3, spd=1, art=('onisoldier0', 'onisoldier1')),
         dict(beh=FLOAT, hp=1, spd=1, flags=FLY, art=('wisp0', 'wisp1')),
     ],
