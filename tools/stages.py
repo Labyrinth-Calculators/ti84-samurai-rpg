@@ -42,6 +42,8 @@ def parse_map(spec):
 
 
 class Stage:
+    MAGIC, MAXSTAGE = 'O', MAXSTAGE
+
     def __init__(self, spec):
         self.spec = spec
         self.w, self.h = spec['w'], spec['h']
@@ -132,6 +134,23 @@ class Stage:
             p |= 32 | (WIND[wd[r]] << 6)
         return p
 
+    def art(self):
+        """Bytes of the tiles, the enemies and the boss (black and white;
+        tools/build_color.py has its own)."""
+        sp = self.spec
+        tg = []
+        for (c, a, f) in self.tiles:
+            art = TILE_ART.get(a, a) if a != 'blank' else '\n'.join(['........'] * 8)
+            tg += tile_bytes(art)
+        eg = []
+        for e in sp['enemies']:
+            eg += sprite_bytes(SPR.get(e['art'][0], e['art'][0]))
+            eg += sprite_bytes(SPR.get(e['art'][1], e['art'][1]))
+        eg += [0] * (128 - len(eg))
+        b = sp['boss']
+        return tg, eg, (sprite16_bytes(SPR.get(b['art'][0], b['art'][0])) +
+                        sprite16_bytes(SPR.get(b['art'][1], b['art'][1])))
+
     def pack(self):
         sp = self.spec
         sec = []                       # (name, bytes)
@@ -147,23 +166,10 @@ class Stage:
             for (t, x, y) in self.ents[r]:
                 ents += [t, x, y]
         sec.append(ents)
-        tg = []
-        for (c, a, f) in self.tiles:
-            art = TILE_ART.get(a, a) if a != 'blank' else '\n'.join(['........'] * 8)
-            tg += tile_bytes(art)
-        sec.append(tg)
-        sec.append(self.flags)
-        eg = []
-        en = sp['enemies']
+        en, b = sp['enemies'], sp['boss']
         assert len(en) <= 4
-        for e in en:
-            eg += sprite_bytes(SPR.get(e['art'][0], e['art'][0]))
-            eg += sprite_bytes(SPR.get(e['art'][1], e['art'][1]))
-        eg += [0] * (128 - len(eg))
-        sec.append(eg)
-        b = sp['boss']
-        sec.append(sprite16_bytes(SPR.get(b['art'][0], b['art'][0])) +
-                   sprite16_bytes(SPR.get(b['art'][1], b['art'][1])))
+        tg, eg, bg = self.art()
+        sec += [tg, self.flags, eg, bg]
         scr = list(b['scripts']) + [b['scripts'][-1]] * (3 - len(b['scripts']))
         for s in scr:
             bb = []
@@ -174,7 +180,7 @@ class Stage:
             sec.append(enc(sp[k], maxw=23 if k != 'name' else 22))
         # header
         hd = [0] * SH_SIZE
-        hd[0] = ord('O')
+        hd[0] = ord(self.MAGIC)
         hd[1] = sp['num']
         hd[2], hd[3], hd[4] = self.w, self.h, self.n
         r, x, y = self.start
@@ -209,13 +215,13 @@ class Stage:
             hd[40 + i * 2] = o & 0xFF
             hd[41 + i * 2] = o >> 8
         data = bytes(hd + body)
-        assert len(data) <= MAXSTAGE, ('stage too big', len(data))
+        assert len(data) <= self.MAXSTAGE, ('stage too big', len(data))
         return data
 
 
-def load(n):
+def load(n, cls=Stage):
     mod = __import__('stage%d' % n)
-    return Stage(mod.SPEC)
+    return cls(mod.SPEC)
 
 
 if __name__ == '__main__':

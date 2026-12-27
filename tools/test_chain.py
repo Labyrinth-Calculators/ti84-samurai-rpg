@@ -4,15 +4,16 @@ a fresh calculator holding that save continues from the right stage.
 
   python3 tools/test_chain.py 1      # stage 1 -> stage 2
   python3 tools/test_chain.py 9      # stage 9 -> the ending
+  python3 tools/test_chain.py 1 --color      # the same in the color version
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from autoplay import Player, Cleared, ROOT
-from emu import Calc
 
 n = int(sys.argv[1])
+color = '--color' in sys.argv
 mod = __import__('stage%d' % n)
-p = Player(n, log=lambda *a: None)
+p = Player(n, log=lambda *a: None, color=color)
 p.start()
 try:
     p.run_route(mod.ROUTE)
@@ -25,7 +26,7 @@ c = p.c
 for i in range(8):
     c.msgs = 0
     c.run_ticks(1_500_000)
-    c.shot(os.path.join(shots, 'chain%d_%d.png' % (n, i)))
+    c.shot(os.path.join(shots, '%schain%d_%d.png' % ('color_' if color else '', n, i)))
     c.press('2nd')
 save = c.save_bytes()
 print('save after stage %d: valid %d stage %d bells %d maxhp %d gems %d cproom %d keys %d' % (
@@ -35,7 +36,7 @@ assert save[12] == 0 and save[13] == 0, 'stage part not reset'
 if n < 9:
     print('in game after clear:', c.peek('in_game'), 'stage loaded:', c.peek('stg'))
     # a fresh calculator with that save continues from stage n+1
-    q = Player(n + 1, save=save, log=print)
+    q = Player(n + 1, save=save, log=print, color=color)
     q.start()
     print('continue OK: in stage', q.peek('gs_stage'), 'room', q.peek('roomidx'))
     assert q.peek('gs_stage') == n + 1
