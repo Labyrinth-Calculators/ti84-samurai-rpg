@@ -9,6 +9,7 @@ close and follows a short route list per stage (keys, switches, boss).
   python3 tools/autoplay.py 3            play stage 3, report
   python3 tools/autoplay.py 3 --gif      also record build/stage3.gif
   python3 tools/autoplay.py 3 --honest   no health top-ups
+  python3 tools/autoplay.py 3 --color    play the color version (also with --gif)
 """
 import os, sys, collections, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -31,16 +32,23 @@ class Cleared(Exception):
 
 
 class Player:
-    def __init__(self, n, honest=False, record=False, save=None, log=print):
+    def __init__(self, n, honest=False, record=False, save=None, log=print,
+                 color=False):
         self.n = n
         self.st = stages.load(n)
         self.honest = honest
         self.log = log
         if save is None:
             save = self.fresh_save(n)
-        self.c = Calc(save=save)
+        if color:
+            from emu_color import ColorCalc
+            self.c = ColorCalc(save=save + bytes(40 - len(save)))
+        else:
+            self.c = Calc(save=save)
         if record:
             self.c.recording = []
+        self.limit = 7_500_000 if color else 3_000_000
+        self.title_ticks = 3_000_000 if color else 800_000
         self.damage = 0
         self.deaths = 0
         self.frames = 0
@@ -98,7 +106,7 @@ class Player:
     def frame(self, keys=()):
         self.handle_msgs()
         c = self.c
-        c.run_frames(1, list(keys), limit=3_000_000)
+        c.run_frames(1, list(keys), limit=self.limit)
         self.frames += 1
         self.handle_msgs()
         hp = self.peek('php')
@@ -518,7 +526,7 @@ class Player:
     # ---------------------------------------------------------------- run
     def start(self):
         c = self.c
-        c.run_ticks(800_000)
+        c.run_ticks(self.title_ticks)
         c.msgs = 0
         c.press('2nd')                  # PLAY: the save starts stage n
         self.frame()
@@ -566,9 +574,10 @@ def main():
     ap.add_argument('stage', type=int)
     ap.add_argument('--gif', action='store_true')
     ap.add_argument('--honest', action='store_true')
+    ap.add_argument('--color', action='store_true')
     a = ap.parse_args()
     mod = __import__('stage%d' % a.stage)
-    p = Player(a.stage, honest=a.honest, record=a.gif)
+    p = Player(a.stage, honest=a.honest, record=a.gif, color=a.color)
     p.start()
     try:
         p.run_route(mod.ROUTE)
@@ -579,13 +588,14 @@ def main():
     except Stuck as ex:
         print('STUCK:', ex, 'room', p.peek('roomidx'), 'pos', p.pos())
         ok = False
-    p.c.shot(os.path.join(ROOT, 'shots', 'auto_stage%d_end.png' % a.stage))
+    p.c.shot(os.path.join(ROOT, 'shots', '%s_stage%d_end.png' % ('color' if a.color else 'auto', a.stage)))
     print('stage %d: %s, %d frames (%.0f s), damage taken %d, bells %d, gems %d' % (
         a.stage, 'CLEARED' if ok else 'FAILED', p.frames, p.frames / 22, p.damage,
         p.peek('gs_bells'), p.peek('gs_gems') + 256 * p.peek('gs_gems', 1)))
     if a.gif and p.c.recording:
         import record
-        record.save_gif(p.c, os.path.join(ROOT, 'build', 'stage%d.gif' % a.stage))
+        name = 'color/stage%d.gif' if a.color else 'stage%d.gif'
+        record.save_gif(p.c, os.path.join(ROOT, 'build', name % a.stage), scale=1 if a.color else 3)
     return ok
 
 

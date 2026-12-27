@@ -2,3 +2,4 @@ __pycache__/
 shots/
 build/*.bin
 build/*.sym
+build/color/obj/

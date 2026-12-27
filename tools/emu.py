@@ -30,6 +30,8 @@ OP1 = 0x8478
 
 
 class Calc:
+    OP1 = OP1
+
     def __init__(self, save=None, archived=True, stages=range(1, 10), data=True):
         self.m = z80.Z80Machine()
         self.vars = {}           # name -> dict(addr | page/faddr, size)
@@ -117,7 +119,7 @@ class Calc:
         mem = self.m.memory
         out = ''
         for i in range(8):
-            c = mem[OP1 + 1 + i]
+            c = mem[self.OP1 + 1 + i]
             if c == 0:
                 break
             out += chr(c)
@@ -251,6 +253,10 @@ class Calc:
 
     def peek(self, name, off=0):
         return self.m.memory[self.syms[name] + off] if isinstance(name, str) else self.m.memory[name + off]
+
+    def boxed(self, lcd):
+        """Is this screen a message in its frame?"""
+        return all(v == 0xFF for v in lcd[:12])
 
     def image(self, lcd=None, scale=4):
         lcd = self.lcd if lcd is None else lcd
