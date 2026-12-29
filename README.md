@@ -68,6 +68,7 @@ Stone lanterns are checkpoints. The game saves after every boss.
 Needs pasmo and Python 3 (`pip install z80 pillow numpy`).
 - `python3 tools/build.py` writes `build/ONIBLADE.8xp`, `build/ONIDATA.8xv` and `build/ONISTn.8xv`.
 - `python3 tools/build_color.py` writes the color version to `build/color/`.
+- `python3 tools/build_handheld.py` packs the color version for the handheld console; see [handheld/README.md](handheld/README.md).
 - `python3 tools/autoplay.py N [--gif] [--honest] [--color]` plays stage N in the bundled emulator with a scripted player.
 - `python3 tools/test_chain.py N` clears stage N and checks the save, the next stage (or the ending) and continuing from the save (`--color` for the color version).
 
