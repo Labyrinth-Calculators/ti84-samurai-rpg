@@ -1,0 +1,10 @@
+{
+  "name": "oniblade-handheld",
+  "version": "1.0.0",
+  "description": "Firmware of the OniBlade handheld, for the PlatformIO project on its Cuprio page. See handheld/README.md.",
+  "repository": {"type": "git", "url": "https://github.com/Labyrinth-Calculators/ti84-samurai-rpg.git"},
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "headers": "oniblade.h",
+  "build": {"srcDir": "handheld/src", "includeDir": "handheld/src", "flags": "-O2"}
+}
