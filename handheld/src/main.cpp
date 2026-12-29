@@ -154,16 +154,17 @@ static void board_begin() {
 }
 
 void setup() {
+  setCpuFrequencyMhz(240);
   Serial.begin(115200);
   board_begin();
   store.begin("oniblade");
   flipped = store.getBool("flip", false);
-  inverted = store.getBool("invert", false);
+  inverted = store.getBool("invert", true);
   if (digitalRead(PIN_BTN_LEFT) == LOW) store.putBool("flip", flipped = !flipped);
   if (digitalRead(PIN_BTN_X) == LOW) store.putBool("invert", inverted = !inverted);
   have_save = store.getBytes("save", saved, SAVE_SIZE) == SAVE_SIZE;
   lcd_begin();
-  Serial.printf("OniBlade ready, save %s\n", have_save ? "found" : "none");
+  Serial.printf("OniBlade ready, save %s, %u MHz\n", have_save ? "found" : "none", (unsigned)getCpuFrequencyMhz());
 }
 
 // one run of the game, from the title to SELECT; then the title again
